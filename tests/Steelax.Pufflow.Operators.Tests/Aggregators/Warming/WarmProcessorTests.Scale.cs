@@ -47,7 +47,7 @@ public static partial class WarmProcessorTests
         public async Task LargeInput_SyncJobs_SameCountOnOutput()
         {
             // Long distance: the output has exactly as many useful records (T0 passthrough +
-            // T1 groups) as were fed in вЂ” nothing is lost or duplicated.
+            // T1 groups) as were fed in — nothing is lost or duplicated.
             const int n = 1_000;
             var input = Enumerable.Range(0, n)
                 .Select(i => new Carrier<int>(i, Watermark.From(i)))

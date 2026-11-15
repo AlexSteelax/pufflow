@@ -12,9 +12,9 @@ internal struct WatermarkBarrier
     private readonly int _count;
     private WatermarkCollection _collection;
     
-    // флаги установленных меток в текущем раунде
+    // Bit flags of the watermarks set in the current round.
     private uint _round;
-    // флаги завершенных источников
+    // Bit flags of the completed sources.
     private uint _completed;
 
     [PublicAPI]
@@ -23,8 +23,8 @@ internal struct WatermarkBarrier
         ArgumentOutOfRangeException.ThrowIfGreaterThan(count, MaxSize);
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         
-        // по умолчанию 0 для первых count, остальные должны быть всегда равны 1
-        // устанавливаем первые биты в заданном кол-ве в 1 и инвертируем получая необходимое значение
+        // By default 0 for the first 'count' bits; the rest must always be 1.
+        // Set the first 'count' bits and invert to obtain the required value.
         _round = ~OfFirstBits(count);
         _completed = ~OfFirstBits(count);
         
@@ -39,7 +39,7 @@ internal struct WatermarkBarrier
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _count);
         ArgumentOutOfRangeException.ThrowIfEqual(_completed, uint.MaxValue);
         
-        // Если значение не является значащим, то не учитываем его в раунде (оптимизация)
+        // A non-significant value is not counted toward the round (optimization).
         if (watermark.IsNothing)
             return;
         
@@ -47,7 +47,7 @@ internal struct WatermarkBarrier
 
         Debug.Assert(watermark >= current, "Next watermark must be greater or equal of current.");
         
-        // Если значение не изменилось (или меньше - некорректное состояние), то не учитываем его в раунде (оптимизация)
+        // If the value didn't change (or is less, which is invalid), skip it for this round (optimization).
         if (watermark <= current)
             return;
         
@@ -62,12 +62,11 @@ internal struct WatermarkBarrier
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _count);
         ArgumentOutOfRangeException.ThrowIfEqual(_completed, uint.MaxValue);
         
-        // Если флаг завершенности уже установлен, то выходим из метода
+        // Exit early if the completion flag is already set.
         if (!TrySetBit(ref _completed, index))
             return;
-        
-        // Исправление текущего round
-        // В дальнейшем сброс раунда это учитывает через completed-маску
+
+        // Adjust the current round; the round reset later accounts for this via the completed mask.
         SetBit(ref _round, index);
     }
     
@@ -82,17 +81,17 @@ internal struct WatermarkBarrier
     {
         if (HasAllBits(_round))
         {
-            // Если все источники завершены, то поиск минимального среди незавершенных невозможен, вместо этого ищем максимум среди всех
-            // Поиск максимума нужен единожды, поэтому стоимость не имеет значения
+            // If all sources are completed, the minimum over incomplete ones is undefined; look for the
+            // maximum instead. The maximum is computed only once, so its cost does not matter.
             if (HasAllBits(_completed))
             {
-                // Сброс раунда
+                // Reset the round.
                 _round = 0;
                 watermark = FindMaxWatermark(_collection[.._count]);
             }
             else
             {
-                // Сброс раунда (устанавливаются только активные источники)
+                // Reset the round (only active sources are kept).
                 _round = _completed;
                 watermark = FindMinWatermark(_collection[.._count], ~_completed);
             }
@@ -118,10 +117,10 @@ internal struct WatermarkBarrier
         return Watermark.From(max);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] // Встраивает код прямо в место вызова
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] // Inlines the code directly at the call site.
     private static Watermark FindMinWatermark(scoped in ReadOnlySpan<long> data, uint activeMask)
     {
-        // Если все элементы исключены (завершены)
+        // If every element has been excluded (completed).
         if (!TryPopBit(ref activeMask, out var index))
             return Watermark.Nothing;
 

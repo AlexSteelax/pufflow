@@ -22,7 +22,7 @@ internal sealed partial class MergeProcessor<T> : IAsyncConsumator<Carrier<T>>
     public MergeProcessor(IAsyncConsumator<Carrier<T>>[] sources,
         out IAsyncConsumator<Carrier<T>> target, FlowContext context)
     {
-        // Поддерживаем только до 32 источников для слияния. Этого должно быть более чем достаточно.
+        // Only up to 32 sources are supported for merging — more than enough in practice.
         ArgumentOutOfRangeException.ThrowIfGreaterThan(sources.Length, 32, nameof(sources));
 
         _fanIn = new FanInSlim();
@@ -52,16 +52,16 @@ internal sealed partial class MergeProcessor<T> : IAsyncConsumator<Carrier<T>>
             return false;
         
         var ret =
-            // Проверка раунда, чтобы своевременно выдать результат, фактически генерируя heartbeat-watermark
+            // Check the round to emit progress promptly, effectively generating a heartbeat watermark.
             TryRoundGet(ref value) ||
-            // Довыгружаем готовое перед тем как перейти к активному опросу
+            // Drain what is ready before switching to active polling.
             TryPendingGet(ref value) ||
-            // Если довыгружать нечего, то переходим к round-robin опросу
+            // Nothing to drain: fall back to round-robin polling.
             TrySourceGet(ref value) ||
-            // Т.к. источники конкурентные, то прежде чем перейти к завершающему этапу, делаем повторную проверку на готовность источников
+            // Sources run concurrently, so before the final phase, re-check that nothing became ready.
             TryPendingGet(ref value) ||
-            // Повторная проверка раунда в конце: выгрузка данных могла завершить источники и добить раунд,
-            // поэтому финальный маркер (максимум по завершённым) должен быть выдан здесь, до закрытия fan-in
+            // Re-check the round at the end: draining may have completed sources and finished the round,
+            // so the final marker (maximum over completed) must be emitted here, before the fan-in closes.
             TryRoundGet(ref value);
 
         if (_barrier.IsCompleted)
@@ -90,7 +90,7 @@ internal sealed partial class MergeProcessor<T> : IAsyncConsumator<Carrier<T>>
             
             if (!source.TryGet(out var carrier))
             {
-                // Устанавливаем либо флаг завершенности, либо ожидания
+                // Mark the source as either completed or waiting.
                 if (source.IsCompleted)
                     _barrier.Complete(idx);
                 else
@@ -120,7 +120,7 @@ internal sealed partial class MergeProcessor<T> : IAsyncConsumator<Carrier<T>>
         
         for (; _globalIdx < _count; _globalIdx++)
         {
-            // Пропускаем завершенные или поставленные на ожидание (ленивая постановка)
+            // Skip completed or waiting sources (lazy registration).
             if (IsBitSet(_pending, _globalIdx) || _barrier.HasCompleted(_globalIdx))
                 continue;
             
@@ -128,7 +128,7 @@ internal sealed partial class MergeProcessor<T> : IAsyncConsumator<Carrier<T>>
 
             if (!source.TryGet(out var carrier))
             {
-                // Устанавливаем либо флаг завершенности, либо ожидания
+                // Mark the source as either completed or waiting.
                 if (source.IsCompleted)
                     _barrier.Complete(_globalIdx);
                 else
@@ -143,7 +143,7 @@ internal sealed partial class MergeProcessor<T> : IAsyncConsumator<Carrier<T>>
             _barrier.Set(_globalIdx, carrier.Watermark);
             source.Ack();
 
-            // Выставляем обратно сигнал готовности, т.к. текущие данные прочитали, а значит потенциально на следующем витке есть данные
+            // Restore the readiness signal: the current value was consumed, so the next pass may have more data.
             SetBit(ref _ready, _globalIdx);
             
             return true;

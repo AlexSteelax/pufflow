@@ -10,7 +10,7 @@ public static partial class WarmProcessorTests
         public async Task Enabled_ShortPeriod_LongPipelineCompletes()
         {
             // Watchdog enabled with a short period: frequent spurious wake-ups must not
-            // break correctness вЂ” all records are delivered and the stream completes.
+            // break correctness — all records are delivered and the stream completes.
             const int n = 200;
             var input = Enumerable.Range(0, n)
                 .Select(i => new Carrier<int>(i, Watermark.From(i)))
@@ -41,7 +41,7 @@ public static partial class WarmProcessorTests
         [Fact(Timeout = 1_000)]
         public async Task DisabledByDefault_CompletesImmediately()
         {
-            // watchdogPeriod not passed в†’ null в†’ watchdog disabled (as before).
+            // watchdogPeriod not passed → null → watchdog disabled (as before).
             await using var flow = new FlowSource();
 
             var results = await RunAsync(
@@ -59,7 +59,7 @@ public static partial class WarmProcessorTests
         [Fact(Timeout = 1_000)]
         public async Task InfinitePeriod_Disabled_CompletesImmediately()
         {
-            // Explicit Timeout.InfiniteTimeSpan в†’ watchdog disabled.
+            // Explicit Timeout.InfiniteTimeSpan → watchdog disabled.
             await using var flow = new FlowSource();
 
             var results = await RunAsync(

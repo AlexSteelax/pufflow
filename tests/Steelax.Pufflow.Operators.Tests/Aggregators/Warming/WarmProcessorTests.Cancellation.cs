@@ -39,7 +39,7 @@ public static partial class WarmProcessorTests
             // RegisterBackground). ExecuteAsync waits for their completion, so keep it in the background.
             var execution = flow.ExecuteAsync(TestContext.Current.CancellationToken);
 
-            // Wait for the warm job to start вЂ” by then the loop is asleep waiting.
+            // Wait for the warm job to start — by then the loop is asleep waiting.
             Assert.WaitUntil(() => job.Started, TestContext.Current.CancellationToken);
 
             // Stop the pipeline in the correct order: cancel the flow token first (with the root cause),
@@ -50,7 +50,7 @@ public static partial class WarmProcessorTests
             await Assert.ThrowsAsync<AggregateException>(() => execution);
             await flow.DisposeAsync();
 
-            // The buffer must be completed (in finally) вЂ” the wait finishes and TryRead reports Completed.
+            // The buffer must be completed (in finally) — the wait finishes and TryRead reports Completed.
             await reader.WaitToReadAsync(TestContext.Current.CancellationToken);
             Assert.True(reader.Completion.IsCompleted);
         }

@@ -61,7 +61,7 @@ internal sealed partial class WarmProcessor<TKey, TValue, TGroup, TWarm, THasher
                 var result = item.HasValue ? ProcessDataValue(item.Value, item.Watermark) : TryForwardProgress(item.Watermark);
 
                 if (IsSuccessfulSource(result))
-                    _source.Ack(); // acknowledged: the value was fully handled вЂ” move to the next
+                    _source.Ack(); // acknowledged: the value was fully handled — move to the next
 
                 Trace.WriteLine($"[WarmProcessor] source value → {result}.");
 

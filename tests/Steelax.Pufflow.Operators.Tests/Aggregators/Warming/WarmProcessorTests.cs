@@ -85,7 +85,7 @@ public static partial class WarmProcessorTests
     }
 
     // Honest queue accumulator: TValue == TGroup, each value is stored in a queue and
-    // released exactly one at a time вЂ” without collapsing into a string group.
+    // released exactly one at a time — without collapsing into a string group.
     private sealed class QueueAccumulator : WarmAccumulator<int, int>
     {
         private readonly Queue<int> _values = new();

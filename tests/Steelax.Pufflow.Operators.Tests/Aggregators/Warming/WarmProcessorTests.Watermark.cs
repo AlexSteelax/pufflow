@@ -16,7 +16,7 @@ public static partial class WarmProcessorTests
             // each value is released exactly one at a time). We warm values with remainder 5..8 (about
             // half of the stream), the rest pass through. Input watermarks are non-decreasing and repeat
             // three times each (as a real provider would within one clock tick), so the output watermarks
-            // (segment-covering + final global) must be non-decreasing вЂ” head-of-line segment emission.
+            // (segment-covering + final global) must be non-decreasing — head-of-line segment emission.
             const int n = 100;
             const int modulo = 9;
             var input = Enumerable.Range(1, n)
@@ -42,12 +42,12 @@ public static partial class WarmProcessorTests
             Assert.NotEmpty(groups);
 
             // Every value is released exactly once: passthrough values plus warmed groups
-            // must total the number of input values вЂ” nothing is lost and nothing is duplicated.
+            // must total the number of input values — nothing is lost and nothing is duplicated.
             Assert.Equal(n, values.Length + groups.Length);
 
             // All real (non-Nothing) progress watermarks are non-decreasing: they may repeat, as the input
             // watermarks repeat within a tick, but collapsing consecutive duplicates yields a strictly
-            // increasing sequence вЂ” progress never goes backwards.
+            // increasing sequence — progress never goes backwards.
             var watermarks = Progress(results);
             var real = watermarks.Where(static w => !w.IsNothing).ToArray();
             Assert.NotEmpty(real);
@@ -81,7 +81,7 @@ public static partial class WarmProcessorTests
                 DefaultOptions() with { SegmentTtl = TimeSpan.FromMilliseconds(50) },
                 TestContext.Current.CancellationToken);
 
-            // The key is warmable вЂ” there must be no passthrough.
+            // The key is warmable — there must be no passthrough.
             Assert.DoesNotContain(results, static r => r is { HasValue: true, Value.IsT0: true });
 
             // All values of the key are accumulated into a single group (one group per key).

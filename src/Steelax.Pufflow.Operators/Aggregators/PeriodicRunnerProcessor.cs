@@ -39,11 +39,11 @@ internal sealed partial class PeriodicRunnerProcessor<T> : IAsyncConsumator<Carr
 
     private bool HandleExecute(out Carrier<T> carrier)
     {
-        // Вызываем обработчик
+        // Invoke the handler.
         _handler.Invoke();
 
-        // Если watermark  с прошлых этапов прошел, то отдаем его в поток
-        // Т.к. watermark отделен от данных, то это обеспечивает естественный heartbeat.
+        // If a watermark settled from a previous stage, hand it through.
+        // Because the watermark is carried separately from data, this provides a natural heartbeat.
         if (!_lastWatermark.IsNothing)
         {
             carrier = new Carrier<T>(_lastWatermark);
@@ -57,7 +57,7 @@ internal sealed partial class PeriodicRunnerProcessor<T> : IAsyncConsumator<Carr
 
     private bool TrySourceRead(out Carrier<T> value)
     {
-        // Фантомные Carrier (без value и watermark) нет смысла продвигать, т.к. они не толкают прогресс
+        // A phantom Carrier (no value, no watermark) is pointless to forward: it does not drive progress.
         while (_source.TryGet(out var carrier))
         {
             Debug.Assert(carrier.Watermark >= _lastWatermark);
@@ -88,7 +88,7 @@ internal sealed partial class PeriodicRunnerProcessor<T> : IAsyncConsumator<Carr
             return false;
         }
         
-        // Проверяем срабатывание таймера
+        // Check whether the timer fired.
         if (AdvanceBitOperations.IsBitSet(state, IntervalCompleteLabel) && HandleExecute(out value))
             return true;
         
@@ -99,7 +99,7 @@ internal sealed partial class PeriodicRunnerProcessor<T> : IAsyncConsumator<Carr
         {
             _fanInSlim.Complete();
             
-            // Финализируем обработчиком
+            // Finalize with the handler.
             if (HandleExecute(out value))
                 return true;
         }
