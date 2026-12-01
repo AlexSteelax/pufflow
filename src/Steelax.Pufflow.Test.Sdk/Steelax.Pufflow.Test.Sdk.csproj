@@ -10,11 +10,20 @@
         <Description>Test SDK (sources and sinks over System.Threading.Channels) for writing tests against Steelax.Pufflow dataflow pipelines.</Description>
         <PackageTags>dataflow;pipeline;poll;push;test;sdk;testing;stream;pufflow</PackageTags>
         <PackageReleaseNotes>Initial pre-release.</PackageReleaseNotes>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Steelax.Pufflow.Generator\Steelax.Pufflow.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+        <PackageReference Include="Steelax.TypeForge.Generator" />
         <ProjectReference Include="..\Steelax.Pufflow\Steelax.Pufflow.csproj"/>
+        <ProjectReference Include="..\Steelax.Pufflow.Generator\Steelax.Pufflow.Generator.csproj">
+            <OutputItemType>Analyzer</OutputItemType>
+            <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+        </ProjectReference>
+        <PackageReference Include="JinShil.MixinSourceGenerator">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
     </ItemGroup>
 
 </Project>

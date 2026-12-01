@@ -1,7 +1,7 @@
 using BenchmarkDotNet.Attributes;
 using Confluent.Kafka;
-using Steelax.Pufflow.Operators.Common;
 using Steelax.Pufflow.Operators.Kafka;
+using Steelax.Pufflow.Progress;
 
 namespace Steelax.Pufflow.Benchmarks;
 
@@ -20,13 +20,13 @@ public interface IWatermarkStoreWriter
 }
 
 /// <summary>
-///     Adapts the production <see cref="WatermarkStore" /> (internal, accessed via InternalsVisibleTo) to
+///     Adapts the production <see cref="WatermarkOffsetCollection" /> (internal, accessed via InternalsVisibleTo) to
 ///     <see cref="IWatermarkStoreWriter" />, so the baseline window is benchmarked through the same generic
 ///     harness as any alternative implementation without exposing it in the package API.
 /// </summary>
 public struct WatermarkStoreAdapter() : IWatermarkStoreWriter
 {
-    private WatermarkStore _inner = new();
+    private WatermarkOffsetCollection _inner = new();
 
     public void Add(Watermark watermark, string topic, Partition partition, int? leaderEpoch, Offset offset) =>
         _inner.Add(watermark, new TopicPartitionEpoch(topic, partition, leaderEpoch), offset);
@@ -43,7 +43,7 @@ public struct WatermarkStoreAdapter() : IWatermarkStoreWriter
 ///     Add alternative implementations by registering them with another <c>[GenericTypeArguments]</c> attribute.
 /// </summary>
 /// <remarks>
-///     <see cref="WatermarkStore.Clear" /> and the struct enumerator are
+///     <see cref="WatermarkOffsetCollection.Clear" /> and the struct enumerator are
 ///     deliberately not measured: they run once per closed window, not per message.
 /// </remarks>
 [GenericTypeArguments(typeof(WatermarkStoreAdapter))]

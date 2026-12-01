@@ -1,4 +1,3 @@
-using Steelax.Pufflow;
 using Steelax.Pufflow.Abstractions;
 using static Steelax.Pufflow.Generator.Tests.TestMarshal;
 
@@ -42,7 +41,15 @@ public class BaseTests
         { "MyPipeProducatorToConsumator", typeof(Pipe<,>), [typeof(IProducator<>), typeof(IConsumator<>)] },
         { "MyPipeProducatorToAsyncConsumator", typeof(Pipe<,>), [typeof(IProducator<>), typeof(IAsyncConsumator<>)] },
         { "MyPipeAsyncProducatorToConsumator", typeof(Pipe<,>), [typeof(IAsyncProducator<>), typeof(IConsumator<>)] },
-        { "MyPipeAsyncProducatorToAsyncConsumator", typeof(Pipe<,>), [typeof(IAsyncProducator<>), typeof(IAsyncConsumator<>)] }
+        { "MyPipeAsyncProducatorToAsyncConsumator", typeof(Pipe<,>), [typeof(IAsyncProducator<>), typeof(IAsyncConsumator<>)] },
+
+        // A pipe whose flow constructor is private (factory-only creation).
+        { "MyPrivateCtorPipe", typeof(Pipe<,>), [typeof(IConsumator<>), typeof(IConsumator<>)] },
+
+        // Sources whose flow-like input is [Configurable]: it is passed through to Configure, not wired,
+        // and the FlowContext is omitted entirely.
+        { "MySourceConfigurableConsumator", typeof(Source<>), [typeof(IConsumator<>)] },
+        { "MySourceConfigurableAsyncConsumator", typeof(Source<>), [typeof(IAsyncConsumator<>)] }
     };
 
     [Theory]
@@ -51,7 +58,7 @@ public class BaseTests
     {
         var source = GetNoCompilationSource(name);
         var runResult = RunGenerator(source);
-        var tree = runResult.GeneratedTrees.FirstOrDefault(t => t.FilePath.EndsWith($"{name}.g.cs"));
+        var tree = FindGenerated(runResult, name);
 
         Assert.NotNull(tree);
 

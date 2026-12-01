@@ -28,7 +28,6 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\src\Steelax.Pufflow.Operators.Kafka\Steelax.Pufflow.Operators.Kafka.csproj" />
-      <ProjectReference Include="..\..\src\Steelax.Pufflow.Test.Sdk.Kafka\Steelax.Pufflow.Test.Sdk.Kafka.csproj" />
       <ProjectReference Include="..\..\src\Steelax.Pufflow.Test.Sdk\Steelax.Pufflow.Test.Sdk.csproj" />
       <ProjectReference Include="..\Steelax.Pufflow.Xunit.Assert\Steelax.Pufflow.Xunit.Assert.csproj" />
     </ItemGroup>

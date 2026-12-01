@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using System.Threading;
 using Steelax.Pufflow.Abstractions;
 using Steelax.Toolkit.HighPerformance;
 using Steelax.Toolkit.HighPerformance.Concurrency.Primitives;
@@ -43,11 +42,11 @@ public sealed class AsyncConsumatorByEnumerator<T> : IAsyncConsumator<T>, IAsync
     }
 
     /// <inheritdoc/>
-    public bool TryRead([MaybeNullWhen(false)] out T value)
+    public bool TryRead([MaybeNullWhen(false)] out T item)
     {
         if (Volatile.Read(ref _disposed) != 0)
         {
-            value = default;
+            item = default;
             return false;
         }
 
@@ -58,13 +57,13 @@ public sealed class AsyncConsumatorByEnumerator<T> : IAsyncConsumator<T>, IAsync
         if (state.IsEndOfStream)
         {
             CompleteEos();
-            value = default;
+            item = default;
             return false;
         }
 
         if (state.IsPending)
         {
-            value = default;
+            item = default;
             return false;
         }
 
@@ -72,14 +71,14 @@ public sealed class AsyncConsumatorByEnumerator<T> : IAsyncConsumator<T>, IAsync
         {
             try
             {
-                value = _enumerator.GetResult();
+                item = _enumerator.GetResult();
             }
             catch (OperationCanceledException)
             {
                 // The routed move ended with a cancellation (either the underlying operation was canceled
                 // or the source surfaced a cancellation fault): treat it as completion, not a data error.
                 CompleteEos();
-                value = default;
+                item = default;
                 return false;
             }
 
@@ -93,7 +92,7 @@ public sealed class AsyncConsumatorByEnumerator<T> : IAsyncConsumator<T>, IAsync
         if (_enumerator.MoveNext(OnCompletedBehavior.SkipCallbackIfCompleted))
             goto Recheck;
 
-        value = default;
+        item = default;
         return false;
     }
 
@@ -110,7 +109,7 @@ public sealed class AsyncConsumatorByEnumerator<T> : IAsyncConsumator<T>, IAsync
 
         var state = _enumerator.GetState();
 
-        // End of stream, a canceled move and a cancellation fault are all terminal for the reader:
+        // Detach of stream, a canceled move and a cancellation fault are all terminal for the reader:
         // report completion instead of readiness so a consumer never busy-loops on TryRead=false.
         if (state.IsEndOfStream
             || state.IsCanceled

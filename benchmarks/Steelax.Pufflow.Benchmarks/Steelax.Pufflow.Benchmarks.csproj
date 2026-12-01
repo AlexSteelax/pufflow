@@ -8,13 +8,15 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Steelax.Pufflow.Test.Sdk.Kafka\Steelax.Pufflow.Test.Sdk.Kafka.csproj" />
+        <ProjectReference Include="..\..\src\Steelax.Pufflow.Operators.Kafka\Steelax.Pufflow.Operators.Kafka.csproj" />
+        <ProjectReference Include="..\..\src\Steelax.Pufflow.Operators\Steelax.Pufflow.Operators.csproj" />
         <ProjectReference Include="..\..\src\Steelax.Pufflow.Test.Sdk\Steelax.Pufflow.Test.Sdk.csproj" />
         <ProjectReference Include="..\..\src\Steelax.Pufflow.Generator\Steelax.Pufflow.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="BenchmarkDotNet" />
+        <PackageReference Include="Testcontainers.Kafka" />
     </ItemGroup>
 
 </Project>

@@ -78,21 +78,26 @@ The Push interface is the **write side** (input). Data is sent by the producer.
 ```csharp
 public interface IProducator<in T> where T : allows ref struct
 {
-    bool TryWrite(T value);                 // non-blocking write
+    bool TryWrite(T value);                 // non-blocking write (false = target is full)
     bool TryComplete(Exception? ex = null); // completion / error signal
-    bool IsFull { get; }                    // ring buffer is full
 }
 
 public interface IAsyncProducator<in T> : IProducator<T> where T : allows ref struct
 {
-    ValueTask<bool> WaitToWriteAsync();     // async wait
+    ValueTask<bool> WaitToWriteAsync();     // async wait for capacity
 }
 ```
+
+> Backpressure is action-based: `TryWrite` returning `false` is the authoritative signal that the target is full.
+> A producer can park the rejected value in the `Steelax.Pufflow.Operators.Common.PendingWrite<T>` single-slot
+> buffer and retry it via `TryFlush` once `WaitToWriteAsync` (or a spin) reports capacity — no capacity-inspection
+> (`IsFull`) member is required on the contract.
 
 ### Streaming semantics
 
 - `TryRead` / `TryWrite` return a plain `bool` and do **not** block.
-- `IsCompleted` tells whether the pull stream has ended; `IsFull` tells whether the push buffer is full.
+- `IsCompleted` tells whether the pull stream has ended; push-side fullness is observed through `TryWrite`
+  returning `false` (and parked via `PendingWrite<T>`), not through a capacity member.
 - The async variants add `WaitToReadAsync` / `WaitToWriteAsync` for cooperative waiting between stages.
 
 ### Cursor
@@ -338,11 +343,11 @@ var pipeline = flow
 | `Filter(predicate)`                                    | Keeps only elements that satisfy the predicate (sync/async consumator & producator streams).   |
 | `Buffering(capacity)`                                  | Decouples a push producer from a pull consumer over a bounded passive buffer (push → pull).    |
 | `Chunking(minimumSize, linger, strategy)`              | Groups consecutive elements into pooled `Chunk<T>`; carrier variant accumulates watermarks.    |
-| `Warming(options)`                                     | Fluent builder: `.PartitionBy(keySelector).Prefetch(jobFactory, policy).Accumulate(accumulatorFactory)`; warms streams in key segments and emits `Carrier<Unio<TValue, TGroup>>` (or plain `Carrier<TValue>` via the short `Accumulate` overload). |
+| `Warming(options)`                                     | Fluent builder: `.PartitionBy(keySelector).Prefetch(jobFactory, policy).Accumulate(accumulatorFactory)`; warms streams in key segments and emits `Carrier<WarmOutput<TKey, TValue, TGroup, TWarm>>` items (passthrough value / accumulated group / key-warming result). |
 | `PeriodicRunner(handler)`                              | `.Every(period)` — values pass through, while the stream's watermark is held back and released once per interval after the handler runs. |
 | `Expand(selector)`                                     | 1:N expansion of carrier elements into zero or more outputs (via a reusable `QueueSpan<T>` buffer). |
 | `MergeSources(params IAsyncConsumator<Carrier<T>>[])`  | Merges several pull sources into one; the watermark advances as the minimum across sources (round-based barrier). |
-| `Expose(out IAsyncConsumator<T>)`                      | Terminates the pipeline and hands the pull side out externally (e.g. to feed `MergeSources`). |
+| `Detach(out IAsyncConsumator<T>)`                      | Terminates the chain by detaching the pull side and handing it out externally (e.g. to feed `MergeSources`). |
 | `Timeout(timeout)`                                     | 🚧 Planned — races each wait against a timeout, emitting `Unio<T, AwaitTimeout>` markers.       |
 
 Kafka (`Steelax.Pufflow.Operators.Kafka`):
@@ -420,7 +425,7 @@ The `FlowSource` itself exposes:
 | Poll↔Push combinations (Pipe, incl. composite push→pull)  | ✅ Implemented  |
 | Poll↔Enumerator bridges (`IAsyncConsumator` ↔ `IAsyncEnumerator`) | ✅ Implemented  |
 | Sync enumerator chains (`IEnumerator`)                    | 🚧 Planned      |
-| Operators: `Map`, `Filter`, `Buffering`, `Chunking`, `Warming`, `PeriodicRunner`, `Expand`, `MergeSources`, `Expose` | ✅ Implemented |
+| Operators: `Map`, `Filter`, `Buffering`, `Chunking`, `Warming`, `PeriodicRunner`, `Expand`, `MergeSources` | ✅ Implemented |
 | Operator: `Timeout`                                       | 🚧 Planned      |
 | Kafka consumer source                                     | ✅ Implemented  |
 | Source Generator (`[Flow]` → `Configure(...)` factories)  | ✅ Implemented  |

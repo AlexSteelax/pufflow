@@ -14,9 +14,12 @@
         <IsAotCompatible>true</IsAotCompatible>
         <IsTrimmable>true</IsTrimmable>
     </PropertyGroup>
-
+    
     <ItemGroup>
-        <ProjectReference Include="..\Steelax.Pufflow.Generator\Steelax.Pufflow.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+        <ProjectReference Include="..\Steelax.Pufflow.Generator\Steelax.Pufflow.Generator.csproj">
+            <OutputItemType>Analyzer</OutputItemType>
+            <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+        </ProjectReference>
         <ProjectReference Include="..\Steelax.Pufflow\Steelax.Pufflow.csproj"/>
     </ItemGroup>
 
@@ -26,8 +29,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Celerity.Collections" />
-        <PackageReference Include="Unio"/>
+        <PackageReference Include="JinShil.MixinSourceGenerator">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.ObjectPool" />
+        <PackageReference Include="Steelax.TypeForge.Generator" />
     </ItemGroup>
-
 </Project>

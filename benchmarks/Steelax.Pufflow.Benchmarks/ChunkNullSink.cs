@@ -1,5 +1,5 @@
 using Steelax.Pufflow.Abstractions;
-using Steelax.Pufflow.Operators.Aggregators.Chunking;
+using Steelax.Pufflow.Operators.Chunking;
 
 namespace Steelax.Pufflow.Benchmarks;
 

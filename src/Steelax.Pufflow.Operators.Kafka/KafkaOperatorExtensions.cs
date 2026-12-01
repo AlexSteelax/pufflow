@@ -1,6 +1,6 @@
 ﻿using Confluent.Kafka;
-using Steelax.Pufflow.Abstractions;
-using Steelax.Pufflow.Operators.Common;
+using Steelax.Pufflow.Operators.Kafka.Builders;
+using Steelax.Pufflow.Progress;
 
 namespace Steelax.Pufflow.Operators.Kafka;
 
@@ -12,8 +12,8 @@ public static class KafkaOperatorExtensions
 {
     /// <summary>
     ///     Starts the fluent Kafka consumer source builder: carries the processor settings
-    ///     (<see cref="KafkaConsumerOptions" />) and finishes with
-    ///     <see cref="KafkaConsumerBuilder.Use{TKey,TValue}" /> which binds the consumer and the tracker.
+    ///     () and finishes with
+    ///      which binds the consumer and the tracker.
     ///     The built source emits <see cref="Carrier{T}" /> elements carrying either a consumed
     ///     <see cref="ConsumeResult{TKey,TValue}" /> (when a record is available) or no payload — only a bare
     ///     progress watermark — when consumption has been quiet.
@@ -25,6 +25,6 @@ public static class KafkaOperatorExtensions
     ///     <c>WithErrorPolicy</c> and <c>WithCustomProviders</c>.
     /// </returns>
     [PublicAPI]
-    public static KafkaConsumerBuilder OnKafkaSource(this FlowSource flowSource, KafkaConsumerOptions options) =>
+    public static KafkaSourceBuilder OnKafkaSource(this FlowSource flowSource, KafkaSourceOptions options) =>
         new(flowSource, options);
 }

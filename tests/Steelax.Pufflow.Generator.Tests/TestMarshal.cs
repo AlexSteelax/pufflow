@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using JetBrains.Annotations;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -43,6 +44,25 @@ public static class TestMarshal
             ]);
 
         return driver.RunGenerators(compilation).GetRunResult();
+    }
+
+    /// <summary>
+    ///     Finds the generated tree for the class <paramref name="name"/>, matching the generator's
+    ///     collision-free file naming: <c>Pufflow.&lt;namespace&gt;.&lt;containing types&gt;.&lt;name&gt;-&lt;arity&gt;.g.cs</c>.
+    /// </summary>
+    [PublicAPI]
+    public static SyntaxTree? FindGenerated(GeneratorDriverRunResult runResult, string name)
+    {
+        return runResult.GeneratedTrees.FirstOrDefault(t => IsGeneratedFor(t.FilePath, name));
+    }
+
+    [PublicAPI]
+    public static bool IsGeneratedFor(string filePath, string name)
+    {
+        if (filePath.EndsWith(name + ".g.cs", StringComparison.Ordinal))
+            return true;
+
+        return Regex.IsMatch(filePath, @"\." + Regex.Escape(name) + @"-\d+\.g\.cs$");
     }
 
     /// <summary>

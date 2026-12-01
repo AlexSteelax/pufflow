@@ -11,9 +11,9 @@ public interface IConsumator<T>
     where T : allows ref struct
 {
     /// <summary>Attempts to read a value without blocking.</summary>
-    /// <param name="value">The read value, if available.</param>
+    /// <param name="item">The read value, if available.</param>
     /// <returns><see langword="true" /> when a value was read; otherwise <see langword="false" />.</returns>
-    bool TryRead([MaybeNullWhen(false)] out T value);
+    bool TryRead([MaybeNullWhen(false)] out T item);
     
     /// <summary>
     /// 

@@ -1,69 +1,87 @@
-#pragma warning disable CS1591
-using System.Runtime.CompilerServices;
-using Steelax.Pufflow.Operators.Abstractions;
-using Steelax.Pufflow.Operators.Common;
-using Steelax.Pufflow.Operators.Transforms;
+using Steelax.Pufflow.Operators.Builders;
+using Steelax.Pufflow.Progress;
 
 namespace Steelax.Pufflow.Operators;
 
 public static partial class OperatorExtensions
 {
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static TTarget MapSelector<TSource, TArgs, TTarget>(scoped in TSource source, MapSelector<TSource, TTarget> scope, scoped in TArgs _) =>
-        scope.Invoke(source);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static TTarget MapSelector<TSource, TArgs, TTarget>(scoped in TSource source, MapSelector<TSource, TArgs, TTarget> scope, scoped in TArgs args) =>
-        scope.Invoke(source, args);
-
-
-    #region producator
-    /// <param name="left">The upstream push source whose elements are projected.</param>
-    /// <typeparam name="TSource">The input element type.</typeparam>
+    #region Base mapping
+    
     extension<TSource>(Fuse<IAsyncProducator<TSource>> left)
     {
-        public Fuse<IAsyncProducator<TTarget>> Map<TTarget>(MapSelector<TSource, TTarget> selector)
-            => left.Next(BypassMapAProdToAProd<TSource, MapSelector<TSource, TTarget>, Unit, TTarget>.Configure(MapSelector, selector, default));
-
-        public Fuse<IAsyncProducator<TTarget>> Map<TArgs, TTarget>(MapSelector<TSource, TArgs, TTarget> selector, TArgs args)
-            => left.Next(BypassMapAProdToAProd<TSource, MapSelector<TSource, TArgs, TTarget>, TArgs, TTarget>.Configure(MapSelector, selector, args));
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public MapBuilder.AsyncProducator<TSource> Map() => new(left);
     }
-
-    /// <param name="left">The upstream push source whose elements are projected.</param>
-    /// <typeparam name="TSource">The input element type.</typeparam>
+    
     extension<TSource>(Fuse<IProducator<TSource>> left)
     {
-        public Fuse<IProducator<TTarget>> Map<TTarget>(MapSelector<TSource, TTarget> selector)
-            => left.Next(BypassMapProdToProd<TSource, MapSelector<TSource, TTarget>, Unit, TTarget>.Configure(MapSelector, selector, default));
-
-        public Fuse<IProducator<TTarget>> Map<TArgs, TTarget>(MapSelector<TSource, TArgs, TTarget> selector, TArgs args)
-            => left.Next(BypassMapProdToProd<TSource, MapSelector<TSource, TArgs, TTarget>, TArgs, TTarget>.Configure(MapSelector, selector, args));
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public MapBuilder.Producator<TSource> Map() => new(left);
     }
-
-    #endregion
-
-    #region consumator
-    /// <param name="left">The upstream pull source whose elements are projected.</param>
-    /// <typeparam name="TSource">The input element type.</typeparam>
+    
     extension<TSource>(Fuse<IAsyncConsumator<TSource>> left)
     {
-        public Fuse<IAsyncConsumator<TTarget>> Map<TTarget>(MapSelector<TSource, TTarget> selector)
-            => left.Next(BypassMapAConsToACons<TSource, MapSelector<TSource, TTarget>, Unit, TTarget>.Configure(MapSelector, selector, default));
-
-        public Fuse<IAsyncConsumator<TTarget>> Map<TArgs, TTarget>(MapSelector<TSource, TArgs, TTarget> selector, TArgs args)
-            => left.Next(BypassMapAConsToACons<TSource, MapSelector<TSource, TArgs, TTarget>, TArgs, TTarget>.Configure(MapSelector, selector, args));
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public MapBuilder.AsyncConsumator<TSource> Map() => new(left);
     }
-
-    /// <param name="left">The upstream pull source whose elements are projected.</param>
-    /// <typeparam name="TSource">The input element type.</typeparam>
+    
     extension<TSource>(Fuse<IConsumator<TSource>> left)
     {
-        public Fuse<IConsumator<TTarget>> Map<TTarget>(MapSelector<TSource, TTarget> selector)
-            => left.Next(BypassMapConsToCons<TSource, MapSelector<TSource, TTarget>, Unit, TTarget>.Configure(MapSelector, selector, default));
-
-        public Fuse<IConsumator<TTarget>> Map<TArgs, TTarget>(MapSelector<TSource, TArgs, TTarget> selector, TArgs args)
-            => left.Next(BypassMapConsToCons<TSource, MapSelector<TSource, TArgs, TTarget>, TArgs, TTarget>.Configure(MapSelector, selector, args));
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public MapBuilder.Consumator<TSource> Map() => new(left);
     }
-
+    
+    #endregion
+    
+    #region Carrier mapping
+    
+    extension<TSource>(Fuse<IAsyncConsumator<Carrier<TSource>>> left)
+    {
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public MapBuilder.AsyncConsumatorCarrier<TSource> Map() => new(left);
+    }
+    
+    extension<TSource>(Fuse<IAsyncProducator<Carrier<TSource>>> left)
+    {
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public MapBuilder.AsyncProducatorCarrier<TSource> Map() => new(left);
+    }
+    
+    extension<TSource>(Fuse<IProducator<Carrier<TSource>>> left)
+    {
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public MapBuilder.ProducatorCarrier<TSource> Map() => new(left);
+    }
+    
+    extension<TSource>(Fuse<IConsumator<Carrier<TSource>>> left)
+    {
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public MapBuilder.ConsumatorCarrier<TSource> Map() => new(left);
+    }
+    
     #endregion
 }

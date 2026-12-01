@@ -20,6 +20,7 @@
     <ItemGroup>
         <PackageReference Include="Confluent.Kafka" />
         <PackageReference Include="JetBrains.Annotations" />
+        <PackageReference Include="Steelax.TypeForge.Generator" />
     </ItemGroup>
 
     <ItemGroup>
@@ -28,8 +29,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Steelax.Pufflow.Generator\Steelax.Pufflow.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
-        <ProjectReference Include="..\Steelax.Pufflow.Operators\Steelax.Pufflow.Operators.csproj" />
+        <ProjectReference Include="..\Steelax.Pufflow.Generator\Steelax.Pufflow.Generator.csproj">
+            <OutputItemType>Analyzer</OutputItemType>
+            <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+        </ProjectReference>
+        <ProjectReference Include="..\Steelax.Pufflow\Steelax.Pufflow.csproj" />
     </ItemGroup>
 
 </Project>

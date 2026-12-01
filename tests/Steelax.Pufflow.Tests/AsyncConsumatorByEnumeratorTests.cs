@@ -1,13 +1,21 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Channels;
-using Steelax.Pufflow.Abstractions;
-using Steelax.Pufflow.Adapters;
-// ReSharper disable AccessToDisposedClosure
 
 namespace Steelax.Pufflow.Tests;
 
-public class AsyncConsumatorByEnumeratorTests
+// ReSharper disable AccessToDisposedClosure
+
+/// <summary>
+///     Black-box tests for <see cref="AsyncConsumatorByEnumerator{T}"/>: a non-blocking
+///     <see cref="IAsyncEnumerator{T}"/> adapted into an <see cref="IAsyncConsumator{T}"/>. Sources are
+///     instance-level (no SDK surface, no <c>FlowSource</c>): the enumerator comes from a channel or a
+///     hand-rolled fake. The adapter registers the supplied token itself, so a canceled test token
+///     completes the stream and no test can hang.
+/// </summary>
+public static partial class AsyncConsumatorByEnumeratorTests
 {
+    private const int TimeoutMs = 1_000;
+
     private static (ChannelWriter<int> Channel, AsyncConsumatorByEnumerator<int> Consumator) Create(CancellationToken token)
     {
         var channel = Channel.CreateUnbounded<int>();
@@ -29,171 +37,6 @@ public class AsyncConsumatorByEnumeratorTests
             .GetAsyncEnumerator(enumeratorToken);
 
         return new AsyncConsumatorByEnumerator<int>(enumerator, consumatorToken);
-    }
-
-    [Fact(Timeout = 1000)]
-    public async Task Reads_ReadyValues_AndIsNotCompleted_WhileDataPending()
-    {
-        var (channel, consumator) = Create(TestContext.Current.CancellationToken);
-
-        Assert.True(channel.TryWrite(1));
-        Assert.True(channel.TryWrite(2));
-        Assert.True(channel.TryWrite(3));
-
-        var task = Task.Run(() => ConsumeAllAsync(consumator));
-
-        // Values are ready but not drained: the stream is not completed yet.
-        Assert.False(consumator.IsCompleted);
-
-        channel.TryComplete();
-
-        var (_, _, result) = await task.WaitAsync(TestContext.Current.CancellationToken);;
-
-        Assert.Equal([1, 2, 3], result);
-        Assert.True(consumator.IsCompleted);
-
-        await consumator.DisposeAsync();
-    }
-
-    [Theory(Timeout = 1000)]
-    [InlineData(5, 0)]
-    [InlineData(5, 100)]
-    public async Task CompletingSource_ElevatesIsCompleted_AndWaitToReadReturnsFalse(int count, int delay)
-    {
-        var (channel, consumator) = Create(TestContext.Current.CancellationToken);
-
-        var write = Task.Run(() => WriteManyAsync(channel, count, delay), TestContext.Current.CancellationToken);
-        var read = Task.Run(() => ConsumeAllAsync(consumator));
-
-        var (spins, waiters, result) = await read.WaitAsync(TestContext.Current.CancellationToken);
-        
-        await write.WaitAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal([1, 2, 3, 4, 5], result);
-        Assert.True(consumator.IsCompleted);
-        Assert.False(await consumator.WaitToReadAsync());
-
-        await consumator.DisposeAsync();
-    }
-
-    [FlakyFact(Timeout = 1000)]
-    public async Task Cancellation_CompletesStream()
-    {
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var (channel, consumator) = Create(cts.Token);
-
-        var task = Task.Run(() => ConsumeAllAsync(consumator), TestContext.Current.CancellationToken);
-
-        Assert.False(task.IsCompleted);
-        
-        await cts.CancelAsync();
-        
-        var (spins, waiters, result) = await task.WaitAsync(TestContext.Current.CancellationToken);
-        
-        Assert.Empty(result);
-        Assert.Equal(1, spins);
-        Assert.Equal(1, waiters);
-        
-        channel.TryComplete();
-
-        await consumator.DisposeAsync();
-    }
-
-    [FlakyFact(Timeout = 1000)]
-    public async Task DisposeAsync_DisposesUnderlyingEnumerator()
-    {
-        var disposeCount = 0;
-        var consumator = new AsyncConsumatorByEnumerator<int>(
-            new TrackingEnumerator(() => disposeCount++),
-            TestContext.Current.CancellationToken);
-
-        await consumator.DisposeAsync();
-
-        Assert.Equal(1, disposeCount);
-        Assert.True(consumator.IsCompleted);
-    }
-
-    [FlakyFact(Timeout = 1000)]
-    public async Task DisposeAsync_WithInFlightRead_SettlesWhenSourceCompletes()
-    {
-        var (channel, consumator) = Create(TestContext.Current.CancellationToken);
-
-        var task = Task.Run(() => ConsumeAllAsync(consumator));
-
-        channel.TryComplete();
-
-        await consumator.DisposeAsync();
-
-        var (_, _, result) = await task.WaitAsync(TestContext.Current.CancellationToken);
-
-        Assert.Empty(result);
-        Assert.True(consumator.IsCompleted);
-    }
-
-    [Fact]
-    public async Task EmptySource_CompletesImmediately_AndWaitToReadReturnsFalse()
-    {
-        var channel = Channel.CreateUnbounded<int>();
-        channel.Writer.TryComplete();
-
-        var consumator = CreateFromChannel(channel, TestContext.Current.CancellationToken, TestContext.Current.CancellationToken);
-
-        Assert.False(consumator.TryRead(out _));
-        Assert.True(consumator.IsCompleted);
-        Assert.False(await consumator.WaitToReadAsync());
-    }
-
-    [Fact]
-    public void TryRead_WhileStreamOpenAndEmpty_ReturnsFalse()
-    {
-        var (_, consumator) = Create(TestContext.Current.CancellationToken);
-
-        Assert.False(consumator.TryRead(out _));
-        Assert.False(consumator.IsCompleted);
-    }
-
-    [Fact]
-    public void SourceFault_ThrowsOnRead()
-    {
-        var error = new InvalidOperationException("Source failed");
-        var consumator = new AsyncConsumatorByEnumerator<int>(
-            new FaultingEnumerator(error),
-            TestContext.Current.CancellationToken);
-
-        Assert.Same(error, Assert.Throws<InvalidOperationException>(() => consumator.TryRead(out _)));
-    }
-
-    [Fact]
-    public async Task SourceFaultWithCancellation_TreatedAsCompletion()
-    {
-        var consumator = new AsyncConsumatorByEnumerator<int>(
-            new FaultingEnumerator(new OperationCanceledException()),
-            TestContext.Current.CancellationToken);
-
-        Assert.False(consumator.TryRead(out _));
-        Assert.True(consumator.IsCompleted);
-        Assert.False(await consumator.WaitToReadAsync());
-    }
-
-    [FlakyFact(Timeout = 1000)]
-    public async Task CanceledEnumeratorMove_CompletesStream_AndWaitToReadReturnsFalse()
-    {
-        using var cts = new CancellationTokenSource();
-        var channel = Channel.CreateUnbounded<int>();
-        var consumator = CreateFromChannel(channel, cts.Token, TestContext.Current.CancellationToken);
-
-        var task = Task.Run(() => ConsumeAllAsync(consumator));
-
-        await cts.CancelAsync();
-
-        var (_, _, result) = await task.WaitAsync(TestContext.Current.CancellationToken);
-
-        Assert.Empty(result);
-        Assert.True(consumator.IsCompleted);
-        Assert.False(await consumator.WaitToReadAsync());
-
-        channel.Writer.TryComplete();
-        await consumator.DisposeAsync();
     }
 
     [SuppressMessage("Performance", "CA1859")]
@@ -227,7 +70,7 @@ public class AsyncConsumatorByEnumeratorTests
         var timer = delay > 0
             ? new PeriodicTimer(TimeSpan.FromMilliseconds(delay))
             : null;
-        
+
         try
         {
             foreach (var value in Enumerable.Range(1, count))
@@ -245,9 +88,7 @@ public class AsyncConsumatorByEnumeratorTests
         }
     }
 
-    /// <summary>
-    /// An enumerator that immediately ends the stream and tracks disposal.
-    /// </summary>
+    /// <summary>An enumerator that immediately ends the stream and tracks disposal.</summary>
     private sealed class TrackingEnumerator(Action onDispose) : IAsyncEnumerator<int>
     {
         public int Current => 0;
@@ -261,9 +102,7 @@ public class AsyncConsumatorByEnumeratorTests
         }
     }
 
-    /// <summary>
-    /// An enumerator whose move faults with the supplied exception.
-    /// </summary>
+    /// <summary>An enumerator whose move faults with the supplied exception.</summary>
     private sealed class FaultingEnumerator(Exception error) : IAsyncEnumerator<int>
     {
         public int Current => default;

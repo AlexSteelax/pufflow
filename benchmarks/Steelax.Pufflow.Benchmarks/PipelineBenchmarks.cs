@@ -6,10 +6,11 @@ namespace Steelax.Pufflow.Benchmarks;
 
 /// <summary>
 ///     Compares the raw pipeline overhead against the cost of adding the <c>Chunking</c> operator. Both
-///     benchmarks build a fresh pipeline per iteration (the sources are single-use), fill the channel with
-///     <see cref="ItemsPerInvoke" /> records in <c>IterationSetup</c> (outside the measurement) and measure
-///     only the processing time via <see cref="FlowSource.ExecuteAsync" />. The sink is a null sink
-///     (<see cref="FlowNullSinkConsumator{T}" />) so no channel read is measured.
+///     benchmarks build a fresh pipeline per iteration (the sources are single-use) over an
+///     <see cref="Enumerable.Range(0, ItemsPerInvoke)" /> input emitted through the Test SDK's
+///     <c>On(...).EmitAsyncConsumator()</c> source and measure only the processing time via
+///     <see cref="FlowSource.ExecuteAsync" />. The sink is a discard <c>Sink()</c> (no queue) so no
+///     channel read is measured.
 /// </summary>
 [MemoryDiagnoser]
 [IterationCount(7)]
@@ -45,8 +46,9 @@ public class PipelineBenchmarks
     {
         _flow = new FlowSource();
         _flow
-            .OnAsyncConsumatorSource(Enumerable.Range(0, ItemsPerInvoke))
-            .Consume();
+            .On(Enumerable.Range(0, ItemsPerInvoke))
+            .EmitAsyncConsumator()
+            .Sink();
     }
 
     /// <summary>Builds a fresh pipeline for the chunking benchmark.</summary>
@@ -55,8 +57,9 @@ public class PipelineBenchmarks
     {
         _flow = new FlowSource();
         _flow
-            .OnAsyncConsumatorSource(Enumerable.Range(0, ItemsPerInvoke))
-            .Chunking(ChunkSize, ChunkLinger)
+            .On(Enumerable.Range(0, ItemsPerInvoke))
+            .EmitAsyncConsumator()
+            .Chunking().With(ChunkLinger).Use(ChunkSize)
             // A dedicated chunk null sink: it disposes each Chunk<T>, returning the buffer to the pool.
             // The generic null sink cannot do this without boxing a struct.
             .End(ChunkNullSink<int>.Configure());

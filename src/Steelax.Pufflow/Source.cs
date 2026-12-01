@@ -5,7 +5,7 @@ namespace Steelax.Pufflow;
 /// <summary>
 ///     A configured, source-side block factory produced by the source generator for a
 ///     <c>[Flow]</c> class. Construction of the concrete block instance is deferred until the composed
-///     chain is built (at the terminal <c>End</c> or when the source is opened).
+///     chain is built (at the terminal <c>Detach</c> or when the source is opened).
 /// </summary>
 /// <typeparam name="T">The flow interface this source produces (a pull reader or a push target).</typeparam>
 [PublicAPI]

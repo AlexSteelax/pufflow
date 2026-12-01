@@ -168,7 +168,7 @@ public sealed class FlowSource : IDisposable, IAsyncDisposable
         foreach (var lazy in _tasks)
             lazy.Run();
 
-        List<Exception>? exception = null;
+        HashSet<Exception>? exception = null;
 
         // The external token cancels the flow: cancelling either stops the registered tasks. The wait
         // itself observes only the external token so a normal stop (via DisposeAsync → Cts.Cancel) does
@@ -198,7 +198,9 @@ public sealed class FlowSource : IDisposable, IAsyncDisposable
                     continue;
                 
                 exception ??= [];
-                exception.AddRange(task.Exception.InnerExceptions);
+
+                foreach (var ex in task.Exception.InnerExceptions)
+                    exception.Add(ex);
             }
         }
         finally

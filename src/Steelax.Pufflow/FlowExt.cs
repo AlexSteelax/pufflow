@@ -1,12 +1,11 @@
-﻿using System.Collections.Generic;
-using Steelax.Pufflow.Abstractions;
+﻿using Steelax.Pufflow.Abstractions;
 
 namespace Steelax.Pufflow;
 
 /// <summary>
 ///     Provides extension methods for composing <c>[Flow]</c> blocks into a pipeline: opening a source
-///     (<c>On</c>), chaining a pipe (<c>Next</c>) and terminating with a sink (<c>End</c>). Composition is
-///     lazy — the concrete block instances are constructed when the chain is built at <c>End</c>.
+///     (<c>On</c>), chaining a pipe (<c>Next</c>) and terminating with a sink (<c>Detach</c>). Composition is
+///     lazy — the concrete block instances are constructed when the chain is built at <c>Detach</c>.
 /// </summary>
 [PublicAPI]
 public static class FlowExt
@@ -259,6 +258,30 @@ public static class FlowExt
 
     #endregion
 
+    #region Detach
+
+    /// <summary>Detaches the upstream synchronous pull reader from the chain and hands it out without consuming it.</summary>
+    /// <typeparam name="T">The element type flowing out of the pipeline.</typeparam>
+    /// <param name="left">The upstream pull source whose readable side is detached.</param>
+    /// <param name="reader">Receives the synchronous pull reader of the pipeline output.</param>
+    [PublicAPI]
+    public static void Detach<T>(this Fuse<IConsumator<T>> left, out IConsumator<T> reader)
+    {
+        ((ConsumatorChain<T>)left.Next).Invoke(left.FlowSource, out reader);
+    }
+
+    /// <summary>Detaches the upstream asynchronous pull reader from the chain and hands it out without consuming it.</summary>
+    /// <typeparam name="T">The element type flowing out of the pipeline.</typeparam>
+    /// <param name="left">The upstream pull source whose readable side is detached.</param>
+    /// <param name="reader">Receives the asynchronous pull reader of the pipeline output.</param>
+    [PublicAPI]
+    public static void Detach<T>(this Fuse<IAsyncConsumator<T>> left, out IAsyncConsumator<T> reader)
+    {
+        ((AsyncConsumatorChain<T>)left.Next).Invoke(left.FlowSource, out reader);
+    }
+
+    #endregion
+
     #region Enumerator
 
     /// <summary>Opens a chain from an asynchronous enumerator source.</summary>
@@ -315,6 +338,16 @@ public static class FlowExt
     public static void End<T>(this Fuse<IAsyncEnumerator<T>> left, Sink<IAsyncEnumerator<T>> right)
     {
         right.Invoke(left.FlowSource, left.Next);
+    }
+
+    /// <summary>Detaches the upstream asynchronous enumerator from the chain and hands it out without consuming it.</summary>
+    /// <typeparam name="T">The element type flowing out of the pipeline.</typeparam>
+    /// <param name="left">The upstream pull source whose readable side is detached.</param>
+    /// <param name="enumerator">Receives the asynchronous enumerator of the pipeline output.</param>
+    [PublicAPI]
+    public static void Detach<T>(this Fuse<IAsyncEnumerator<T>> left, out IAsyncEnumerator<T> enumerator)
+    {
+        ((EnumeratorChain<T>)left.Next).Invoke(left.FlowSource, out enumerator);
     }
 
     #endregion

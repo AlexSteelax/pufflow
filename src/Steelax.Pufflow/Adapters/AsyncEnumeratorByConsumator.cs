@@ -22,17 +22,26 @@ public sealed class AsyncEnumeratorByConsumator<T> : IAsyncEnumerator<T>
     }
 
     /// <inheritdoc/>
-    public ValueTask<bool> MoveNextAsync()
+    public async ValueTask<bool> MoveNextAsync()
     {
         if (_consumator.TryRead(out var item))
         {
             _current = item!;
-            return ValueTask.FromResult(true);
+            return true;
         }
 
-        return _consumator.IsCompleted
-            ? ValueTask.FromResult(false)
-            : _consumator.WaitToReadAsync();
+        if (_consumator.IsCompleted)
+            return false;
+
+        if (!await _consumator.WaitToReadAsync())
+            return false;
+
+        // A successful wait signals that a value is available (or the stream ended empty); surface it now.
+        if (!_consumator.TryRead(out item))
+            return false;
+
+        _current = item!;
+        return true;
     }
 
     /// <inheritdoc/>

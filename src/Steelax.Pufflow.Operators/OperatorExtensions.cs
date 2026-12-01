@@ -1,8 +1,6 @@
-﻿using Steelax.Pufflow.Operators.Aggregators.Buffering;
-using Steelax.Pufflow.Operators.Aggregators.Merging;
-using Steelax.Pufflow.Operators.Aggregators.Warming;
-using Steelax.Pufflow.Operators.Builders;
-using Steelax.Pufflow.Operators.Common;
+﻿using Steelax.Pufflow.Operators.Builders;
+using Steelax.Pufflow.Operators.Warming;
+using Steelax.Pufflow.Progress;
 
 namespace Steelax.Pufflow.Operators;
 
@@ -27,20 +25,20 @@ public static partial class OperatorExtensions
         [PublicAPI]
         public WarmingBuilder<TValue> Warming(WarmOptions options) => new(left, options);
 
-        /// <summary>
-        ///     Starts the fluent periodic-runner stage: values pass through, while the stream's watermark is
-        ///     held back and released downstream once per interval after a periodic handler runs.
-        /// </summary>
-        /// <param name="handler">The action invoked once per interval.</param>
-        /// <returns>
-        ///     A chain entry point: finish with <c>Every(period, timeProvider?)</c>.
-        /// </returns>
-        [PublicAPI]
-        public PeriodicRunnerBuilder<TValue> PeriodicRunner(Action handler)
-        {
-            ArgumentNullException.ThrowIfNull(handler);
-            return new(left, handler);
-        }
+        // /// <summary>
+        // ///     Starts the fluent periodic-runner stage: values pass through, while the stream's watermark is
+        // ///     held back and released downstream once per interval after a periodic handler runs.
+        // /// </summary>
+        // /// <param name="handler">The action invoked once per interval.</param>
+        // /// <returns>
+        // ///     A chain entry point: finish with <c>Every(period, timeProvider?)</c>.
+        // /// </returns>
+        // [PublicAPI]
+        // public PeriodicRunnerBuilder<TValue> PeriodicRunner(Action handler)
+        // {
+        //     ArgumentNullException.ThrowIfNull(handler);
+        //     return new PeriodicRunnerBuilder<TValue>(left, handler);
+        // }
     }
     
     /// <summary>
@@ -55,15 +53,15 @@ public static partial class OperatorExtensions
     /// <remarks>
     ///     The merged source completes when <b>every</b> input has completed; the final bare-progress carrier
     ///     carries the maximum watermark seen across the sources. Inputs can be produced by any pull stage,
-    ///     e.g. <see cref="Expose{T}" /> from other pipelines.
+    ///     e.g. <c>Detach</c> from other pipelines.
     /// </remarks>
-[PublicAPI]
-        public static Fuse<IAsyncConsumator<Carrier<T>>> MergeSources<T>(
-            this FlowSource flowSource,
-            params IAsyncConsumator<Carrier<T>>[] sources)
-        {
-            return flowSource.On(MergeProcessor<T>.Configure(sources));
-        }
+    [PublicAPI]
+    public static Fuse<IAsyncConsumator<Carrier<T>>> MergeSources<T>(
+        this FlowSource flowSource,
+        params IAsyncConsumator<Carrier<T>>[] sources)
+    {
+        return flowSource.On(Merging.BypassMerging<T>.Configure(sources));
+    }
     
     // extension<T>(Source<IAsyncEnumerator<T>> left)
     // {
@@ -79,28 +77,4 @@ public static partial class OperatorExtensions
     //         return left.Next(new TimeoutProcessor<T>(timeout));
     //     }
     // }
-
-    /// <summary>
-    ///     Decouples a push producer from a pull consumer over a bounded passive buffer.
-    /// </summary>
-    /// <typeparam name="T">The element type flowing through the buffer.</typeparam>
-    /// <param name="left">The upstream push source to decouple from the downstream pull consumer.</param>
-    /// <param name="capacity">The maximum number of buffered values before the producer applies backpressure.</param>
-    /// <returns>A source exposing the buffered stream as a pull (consumator) interface.</returns>
-    public static Fuse<IAsyncConsumator<T>> Buffering<T>(this Fuse<IProducator<T>> left, int capacity)
-    {
-        return left.Next(BypassBufferProdToACons<T>.Configure(capacity));
-    }
-    
-    /// <summary>
-    ///     Decouples a push producer from a pull consumer over a bounded passive buffer.
-    /// </summary>
-    /// <typeparam name="T">The element type flowing through the buffer.</typeparam>
-    /// <param name="left">The upstream push source to decouple from the downstream pull consumer.</param>
-    /// <param name="capacity">The maximum number of buffered values before the producer applies backpressure.</param>
-    /// <returns>A source exposing the buffered stream as a pull (consumator) interface.</returns>
-    public static Fuse<IAsyncConsumator<T>> Buffering<T>(this Fuse<IAsyncProducator<T>> left, int capacity)
-    {
-        return left.Next(BypassBufferAProdToACons<T>.Configure(capacity));
-    }
 }
