@@ -62,19 +62,4 @@ public static partial class OperatorExtensions
     {
         return flowSource.On(Merging.BypassMerging<T>.Configure(sources));
     }
-    
-    // extension<T>(Source<IAsyncEnumerator<T>> left)
-    // {
-    //     /// <summary>
-    //     ///     Races each upstream wait against a timeout, emitting either the element or an
-    //     ///     <see cref="AwaitTimeout" /> marker when the source is idle too long.
-    //     /// </summary>
-    //     /// <param name="timeout">The maximum time to wait for an element before emitting a timeout marker.</param>
-    //     /// <returns>A source emitting <see cref="Unio{T, AwaitTimeout}" /> items.</returns>
-    //     [PublicAPI]
-    //     public Source<IAsyncEnumerator<Unio<T, AwaitTimeout>>> Timeout(TimeSpan timeout)
-    //     {
-    //         return left.Next(new TimeoutProcessor<T>(timeout));
-    //     }
-    // }
 }

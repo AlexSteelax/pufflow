@@ -23,12 +23,10 @@ public struct ChunkBuilder<T> : IChunkBuilder<T, Chunk<T>>
     private ArraySegment<T> _segment;
     private int _count;
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="minimumSize"></param>
-    /// <param name="capacityBudget"></param>
-    /// <param name="capacityStrategy"></param>
+    /// <summary>Initializes the builder with the chunk size and buffer-pool settings.</summary>
+    /// <param name="minimumSize">The minimum number of elements per chunk.</param>
+    /// <param name="capacityBudget">The maximum buffer capacity the pool may rent.</param>
+    /// <param name="capacityStrategy">The buffer sizing strategy of the pool.</param>
     public ChunkBuilder(int minimumSize, int capacityBudget = MemoryOwnerPool<T>.DefaultCapacity, CapacityStrategy capacityStrategy = CapacityStrategy.Exact)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(minimumSize, 1);

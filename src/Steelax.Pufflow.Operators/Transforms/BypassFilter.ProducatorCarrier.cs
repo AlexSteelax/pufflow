@@ -36,34 +36,12 @@ internal static partial class BypassFilter<TValue, TFilter>
                 return false;
             
             if (item.HasValue && _filter.Match(item.Value))
-                return TryCompactWrite(item);
+                return _output.TryWrite(item);
             
             if (item.HasWatermark)
-                return TryCompactWrite(item.OnlyWatermark());
+                return _output.TryWrite(item.OnlyWatermark());
             
             return true;
-        }
-
-        // TODO(carrier-spool): extract a carrier-aware spool wrapper (Spooler<Carrier<TValue>, …> + parked-bare
-        // coalescing into the next forwarded carrier) — see the commented block below; the invariant-based tests
-        // (CarrierEqual) already guard its correctness.
-        private bool TryCompactWrite(scoped in Carrier<TValue> item)
-        {
-            // if (item.HasWatermark)
-            // {
-            //     // Coalesce a parked bare watermark into this item when its watermark covers it.
-            //     ref var buffer = ref _output.GetPinnableBufferReference();
-            //
-            //     if (!buffer.IsEmpty)
-            //     {
-            //         ref var buffered = ref buffer.Peek();
-            //         
-            //         if (buffered is { HasValue: false, HasWatermark: true } && item.Watermark >= buffered.Watermark)
-            //             buffer.TryDequeue(out _);
-            //     }
-            // }
-            
-            return _output.TryWrite(item);
         }
 
         /// <inheritdoc/>

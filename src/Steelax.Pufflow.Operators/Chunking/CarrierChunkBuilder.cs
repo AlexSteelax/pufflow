@@ -18,12 +18,10 @@ public struct CarrierChunkBuilder<T> : IChunkBuilder<Carrier<T>, Carrier<Chunk<T
     private ChunkBuilder<T> _chunker;
     private Watermark _watermark;
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="minimumSize"></param>
-    /// <param name="capacityBudget"></param>
-    /// <param name="capacityStrategy"></param>
+    /// <summary>Initializes the builder with the chunk size and buffer-pool settings.</summary>
+    /// <param name="minimumSize">The minimum number of values per chunk.</param>
+    /// <param name="capacityBudget">The maximum buffer capacity the pool may rent.</param>
+    /// <param name="capacityStrategy">The buffer sizing strategy of the pool.</param>
     public CarrierChunkBuilder(int minimumSize, int capacityBudget = MemoryOwnerPool<T>.DefaultCapacity, CapacityStrategy capacityStrategy = CapacityStrategy.Exact)
     {
         _chunker = new ChunkBuilder<T>(minimumSize, capacityBudget, capacityStrategy);

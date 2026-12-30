@@ -47,6 +47,13 @@ internal struct WatermarkOffsetTracker(int capacity)
         return _windows.AdvanceLast(out _);
     }
 
+    /// <summary>
+    ///     Stores the offsets of all leading windows whose watermark does not exceed the confirmed progress.
+    /// </summary>
+    /// <typeparam name="TKey">The Kafka message key type.</typeparam>
+    /// <typeparam name="TValue">The Kafka message value type.</typeparam>
+    /// <param name="watermark">The confirmed progress watermark.</param>
+    /// <param name="consumer">The consumer to store offsets through.</param>
     public void WriteTo<TKey, TValue>(Watermark watermark, IConsumer<TKey, TValue> consumer)
     {
         while (_windows.PeekFirst(out var index))

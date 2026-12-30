@@ -10,10 +10,10 @@ public static partial class TestFlowExtensions
     extension<T>(Fuse<IAsyncEnumerator<T>> left)
     {
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that drains items into the created <paramref name="queue"/>.
         /// </summary>
-        /// <param name="queue"></param>
-        /// <param name="moveNext"></param>
+        /// <param name="queue">Receives the queue the pipeline writes into.</param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(out ReadOnlyQueue<T> queue, CompleteSignal? moveNext = null)
         {
@@ -21,9 +21,9 @@ public static partial class TestFlowExtensions
         }
 
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that discards the drained items.
         /// </summary>
-        /// <param name="moveNext"></param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(CompleteSignal? moveNext = null)
         {
@@ -31,15 +31,15 @@ public static partial class TestFlowExtensions
         }
     }
     
-    /// <param name="left"></param>
-    /// <typeparam name="T"></typeparam>
+    /// <param name="left">The upstream fuse to terminate with the sink.</param>
+    /// <typeparam name="T">The element type of the stream.</typeparam>
     extension<T>(Fuse<IAsyncConsumator<T>> left)
     {
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that drains items into the created <paramref name="queue"/>.
         /// </summary>
-        /// <param name="queue"></param>
-        /// <param name="moveNext"></param>
+        /// <param name="queue">Receives the queue the pipeline writes into.</param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(out ReadOnlyQueue<T> queue, CompleteSignal? moveNext = null)
         {
@@ -47,9 +47,9 @@ public static partial class TestFlowExtensions
         }
 
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that discards the drained items.
         /// </summary>
-        /// <param name="moveNext"></param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(CompleteSignal? moveNext = null)
         {
@@ -57,15 +57,15 @@ public static partial class TestFlowExtensions
         }
     }
     
-    /// <param name="left"></param>
-    /// <typeparam name="T"></typeparam>
+    /// <param name="left">The upstream fuse to terminate with the sink.</param>
+    /// <typeparam name="T">The element type of the stream.</typeparam>
     extension<T>(Fuse<IConsumator<T>> left)
     {
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that drains items into the created <paramref name="queue"/>.
         /// </summary>
-        /// <param name="queue"></param>
-        /// <param name="moveNext"></param>
+        /// <param name="queue">Receives the queue the pipeline writes into.</param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(out ReadOnlyQueue<T> queue, CompleteSignal? moveNext = null)
         {
@@ -73,9 +73,9 @@ public static partial class TestFlowExtensions
         }
 
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that discards the drained items.
         /// </summary>
-        /// <param name="moveNext"></param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(CompleteSignal? moveNext = null)
         {
@@ -83,16 +83,16 @@ public static partial class TestFlowExtensions
         }
     }
     
-    /// <param name="left"></param>
-    /// <typeparam name="T"></typeparam>
+    /// <param name="left">The upstream fuse to terminate with the sink.</param>
+    /// <typeparam name="T">The element type of the stream.</typeparam>
     extension<T>(Fuse<IAsyncProducator<T>> left)
     {
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that drains items into the created <paramref name="queue"/>.
         /// </summary>
-        /// <param name="queue"></param>
-        /// <param name="notify"></param>
-        /// <param name="moveNext"></param>
+        /// <param name="queue">Receives the queue the pipeline writes into.</param>
+        /// <param name="notify">Whether the sink reports readiness to the producer.</param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(out ReadOnlyQueue<T> queue, bool notify = true, CompleteSignal? moveNext = null)
         {
@@ -100,10 +100,10 @@ public static partial class TestFlowExtensions
         }
 
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that discards the drained items.
         /// </summary>
-        /// <param name="notify"></param>
-        /// <param name="moveNext"></param>
+        /// <param name="notify">Whether the sink reports readiness to the producer.</param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(bool notify = true, CompleteSignal? moveNext = null)
         {
@@ -111,16 +111,16 @@ public static partial class TestFlowExtensions
         }
     }
     
-    /// <param name="left"></param>
-    /// <typeparam name="T"></typeparam>
+    /// <param name="left">The upstream fuse to terminate with the sink.</param>
+    /// <typeparam name="T">The element type of the stream.</typeparam>
     extension<T>(Fuse<IProducator<T>> left)
     {
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that drains items into the created <paramref name="queue"/>.
         /// </summary>
-        /// <param name="queue"></param>
-        /// <param name="notify"></param>
-        /// <param name="moveNext"></param>
+        /// <param name="queue">Receives the queue the pipeline writes into.</param>
+        /// <param name="notify">Whether the sink reports readiness to the producer.</param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(out ReadOnlyQueue<T> queue, bool notify = true, CompleteSignal? moveNext = null)
         {
@@ -128,10 +128,10 @@ public static partial class TestFlowExtensions
         }
 
         /// <summary>
-        /// 
+        ///     Ends the stream in a test sink that discards the drained items.
         /// </summary>
-        /// <param name="notify"></param>
-        /// <param name="moveNext"></param>
+        /// <param name="notify">Whether the sink reports readiness to the producer.</param>
+        /// <param name="moveNext">An optional signal that gates each drain step.</param>
         [PublicAPI]
         public void Sink(bool notify = true, CompleteSignal? moveNext = null)
         {

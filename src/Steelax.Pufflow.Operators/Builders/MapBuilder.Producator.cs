@@ -7,9 +7,12 @@ namespace Steelax.Pufflow.Operators.Builders;
 public static partial class MapBuilder
 {
     /// <summary>
-    /// 
+    ///     Fluent chain of the map operator started by <c>Map()</c> on a <see cref="Fuse{T}"/> of
+    ///     <see cref="IProducator{T}"/>: maps each element with an <see cref="IMapper{TIn,TOut}"/> or an
+    ///     <see cref="IManyMapper{TIn,TOut}"/>.
     /// </summary>
-    /// <param name="left"></param>
+    /// <param name="left">The upstream producator fuse to append the map stage to.</param>
+    /// <typeparam name="TSource">The type of the input elements.</typeparam>
     [TypeForgeBuilder]
     public readonly ref partial struct Producator<TSource>(Fuse<IProducator<TSource>> left)
     {
@@ -26,10 +29,13 @@ public static partial class MapBuilder
     }
     
     /// <summary>
-    /// 
+    ///     Fluent chain of the map operator started by <c>Map()</c> on a <see cref="Fuse{T}"/> of
+    ///     <see cref="IProducator{T}"/> carrying <see cref="Carrier{T}"/> envelopes: maps each element with
+    ///     an <see cref="IMapper{TIn,TOut}"/> or an <see cref="IManyMapper{TIn,TOut}"/>, preserving the
+    ///     envelope watermark.
     /// </summary>
-    /// <param name="left"></param>
-    /// <typeparam name="TSource"></typeparam>
+    /// <param name="left">The upstream producator fuse to append the map stage to.</param>
+    /// <typeparam name="TSource">The type of the input elements.</typeparam>
     [TypeForgeBuilder]
     public readonly ref partial struct ProducatorCarrier<TSource>(Fuse<IProducator<Carrier<TSource>>> left)
     {

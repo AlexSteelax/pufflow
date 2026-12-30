@@ -30,14 +30,14 @@ file struct CarrierBufferCore<TElement, TBuffer>() : IRingBuffer<Carrier<TElemen
         
         ref var last = ref _buffer.PeekLast();
             
-        // вместо добавления нового элемента делаем перезапись watermark
+        // Instead of enqueuing a new element, fold the incoming watermark into the trailing element.
         if (item is { HasValue: false })
         {
             last = last.WithWatermark(item.Watermark.Max(last.Watermark));
             return true;
         }
             
-        // если прошлй элемент содержит только watermark, то объединяем его с текущим
+        // If the trailing element is a bare progress marker, fold its watermark into the incoming element.
         if (last is { HasValue: false })
         {
             last = item.WithWatermark(item.Watermark.Max(last.Watermark));
@@ -89,9 +89,11 @@ file struct CarrierBufferCore<TElement, TBuffer>() : IRingBuffer<Carrier<TElemen
 }
 
 /// <summary>
-/// 
+///     A fixed-capacity ring buffer over <see cref="Carrier{TElement}"/> that folds watermark-only
+///     envelopes into the trailing element instead of growing the buffer.
 /// </summary>
-/// <typeparam name="TElement"></typeparam>
+/// <typeparam name="TElement">The element type carried by the envelopes.</typeparam>
+/// <param name="capacity">The number of envelopes the buffer can hold.</param>
 [PublicAPI, Mixin(typeof(CarrierBufferCore<,>))]
 public partial struct CarrierRingBuffer<TElement>(int capacity) : IRingBuffer<Carrier<TElement>>
 {
@@ -99,9 +101,10 @@ public partial struct CarrierRingBuffer<TElement>(int capacity) : IRingBuffer<Ca
 }
 
 /// <summary>
-/// 
+///     A single-slot buffer over <see cref="Carrier{TElement}"/> that folds watermark-only
+///     envelopes into the stored element.
 /// </summary>
-/// <typeparam name="TElement"></typeparam>
+/// <typeparam name="TElement">The element type carried by the envelopes.</typeparam>
 [PublicAPI, Mixin(typeof(CarrierBufferCore<,>))]
 public partial struct CarrierSingleSlot<TElement>() : IRingBuffer<Carrier<TElement>>
 {

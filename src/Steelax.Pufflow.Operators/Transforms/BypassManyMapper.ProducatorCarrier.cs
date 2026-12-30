@@ -7,9 +7,6 @@ namespace Steelax.Pufflow.Operators.Transforms;
 
 internal static partial class BypassManyMapper<TIn, TOut, TMapper>
 {
-    /// <summary>
-    /// 
-    /// </summary>
     [Flow]
     public sealed partial class ProducatorCarrier: IProducator<Carrier<TIn>>, IReadyNotifier
     {

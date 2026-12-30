@@ -7,13 +7,17 @@ using Steelax.TypeForge;
 namespace Steelax.Pufflow.Operators.Kafka.Builders;
 
 /// <summary>
-/// 
+///     Fluent builder of the Kafka consumer source, started by <c>OnKafkaSource(options)</c> on a
+///     <see cref="FlowSource"/> and finished by the generated <c>Watch(...)</c> → <c>HandleExceptionWhen(...)</c>
+///     → <c>CustomProviders(...)</c> → <c>Use(...)</c> chain.
 /// </summary>
+/// <param name="left">The flow source to attach the Kafka source stage to.</param>
+/// <param name="options">The Kafka source options (lifecycle, progress windows, emergency buffer, timers).</param>
 [TypeForgeBuilder]
 public readonly ref partial struct KafkaSourceBuilder(FlowSource left, KafkaSourceOptions options)
 {
     /// <summary>
-    /// 
+    ///     The default error policy: transient and cluster-state errors are retried, everything else stops the source.
     /// </summary>
     public readonly Func<Exception, bool> DefaultErrorPolicy = static ex => ex switch
     {

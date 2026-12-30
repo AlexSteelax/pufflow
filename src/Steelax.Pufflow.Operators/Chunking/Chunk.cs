@@ -35,17 +35,13 @@ public readonly struct Chunk<T> : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _buffer.Dispose();
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Returns an enumerator over the accumulated elements of the chunk.</summary>
+    /// <returns>An enumerator over the chunk's elements.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public MemoryOwnerPool<T>.MemoryOwner.Enumerator GetEnumerator() => _buffer.GetEnumerator();
     
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Exposes the accumulated elements as a read-only list.</summary>
+    /// <returns>The chunk's elements as a read-only list.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IReadOnlyList<T> AsReadOnlyList() => _buffer;
 }

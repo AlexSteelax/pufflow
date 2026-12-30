@@ -8,10 +8,12 @@ namespace Steelax.Pufflow.Operators.Builders;
 public static partial class ChunkBuilder
 {
     /// <summary>
-    /// 
+    ///     Fluent chain of the chunking operator started by <c>Chunking()</c> on a
+    ///     <see cref="Fuse{T}"/> of <see cref="IAsyncConsumator{T}"/>: accumulates values into pool-backed
+    ///     <see cref="Chunk{T}"/> instances, flushed by size or by the linger timer.
     /// </summary>
-    /// <param name="left"></param>
-    /// <typeparam name="T"></typeparam>
+    /// <param name="left">The upstream consumator fuse to append the chunking stage to.</param>
+    /// <typeparam name="T">The type of the input elements.</typeparam>
     [TypeForgeBuilder]
     public readonly ref partial struct AsyncConsumator<T>(Fuse<IAsyncConsumator<T>> left)
     {
@@ -48,10 +50,13 @@ public static partial class ChunkBuilder
     }
     
     /// <summary>
-    /// 
+    ///     Fluent chain of the chunking operator started by <c>Chunking()</c> on a
+    ///     <see cref="Fuse{T}"/> of <see cref="IAsyncConsumator{T}"/> carrying <see cref="Carrier{T}"/>
+    ///     envelopes: accumulates values into pool-backed <see cref="Chunk{T}"/> instances, flushed by size
+    ///     or by the linger timer and carrying the accumulated watermark.
     /// </summary>
-    /// <param name="left"></param>
-    /// <typeparam name="T"></typeparam>
+    /// <param name="left">The upstream consumator fuse to append the chunking stage to.</param>
+    /// <typeparam name="T">The type of the input elements.</typeparam>
     [TypeForgeBuilder]
     public readonly ref partial struct AsyncConsumatorCarrier<T>(Fuse<IAsyncConsumator<Carrier<T>>> left)
     {

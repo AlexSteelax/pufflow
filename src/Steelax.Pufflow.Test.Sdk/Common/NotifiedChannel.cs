@@ -8,44 +8,38 @@ using Steelax.Toolkit.HighPerformance.Concurrency.Collections;
 namespace Steelax.Pufflow.Sdk.Test.Common;
 
 /// <summary>
-/// 
+///     A test channel over a <see cref="Conduit{T}"/> exposing writer and reader handles as
+///     <see cref="IAsyncProducator{T}"/> and <see cref="IAsyncConsumator{T}"/> views with optional
+///     readiness notification.
 /// </summary>
-/// <param name="capacity"></param>
-/// <typeparam name="T"></typeparam>
+/// <param name="capacity">The maximum number of buffered elements.</param>
+/// <typeparam name="T">The element type carried by the channel.</typeparam>
 [PublicAPI]
 public sealed class NotifiedChannel<T>(int capacity)
 {
     private readonly Conduit<T> _buffer = new(capacity, ConduitBehavior.AwaitableReader | ConduitBehavior.AwaitableWriter);
     
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="canNotify"></param>
-    /// <returns></returns>
+    /// <summary>Returns a writer handle over the channel.</summary>
+    /// <param name="canNotify">Whether the handle reports readiness via <see cref="IReadyNotifier"/>.</param>
+    /// <returns>The writer handle.</returns>
     public ChannelWriter GetWriter(bool canNotify = true) => new(_buffer, canNotify);
     
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="canNotify"></param>
-    /// <returns></returns>
+    /// <summary>Returns a reader handle over the channel.</summary>
+    /// <param name="canNotify">Whether the handle reports readiness via <see cref="IReadyNotifier"/>.</param>
+    /// <returns>The reader handle.</returns>
     public ChannelReader GetReader(bool canNotify = true) => new(_buffer, canNotify);
     
     /// <summary>
-    /// 
+    ///     The writer handle of a <see cref="NotifiedChannel{T}"/>: an <see cref="IAsyncProducator{T}"/> view.
     /// </summary>
-    /// <param name="instance"></param>
-    /// <param name="canNotify"></param>
+    /// <param name="instance">The backing conduit.</param>
+    /// <param name="canNotify">Whether the handle reports readiness via <see cref="IReadyNotifier"/>.</param>
     public sealed class ChannelWriter(Conduit<T> instance, bool canNotify) : IAsyncProducator<T>, IReadyNotifier
     {
-        /// <summary>
-        /// 
-        /// </summary>
+        /// <summary>The number of elements currently buffered in the channel.</summary>
         public int Count => instance.Count;
         
-        /// <summary>
-        /// 
-        /// </summary>
+        /// <summary>Wakes a reader waiting for new data.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void NotifyReaderReady() => instance.NotifyReaderReady();
         
@@ -75,15 +69,13 @@ public sealed class NotifiedChannel<T>(int capacity)
     }
 
     /// <summary>
-    /// 
+    ///     The reader handle of a <see cref="NotifiedChannel{T}"/>: an <see cref="IAsyncConsumator{T}"/> view.
     /// </summary>
-    /// <param name="instance"></param>
-    /// <param name="canNotify"></param>
+    /// <param name="instance">The backing conduit.</param>
+    /// <param name="canNotify">Whether the handle reports readiness via <see cref="IReadyNotifier"/>.</param>
     public sealed class ChannelReader(Conduit<T> instance, bool canNotify) : IAsyncConsumator<T>, IReadyNotifier
     {
-        /// <summary>
-        /// 
-        /// </summary>
+        /// <summary>The number of elements currently buffered in the channel.</summary>
         public int Count => instance.Count;
         
         /// <inheritdoc/>

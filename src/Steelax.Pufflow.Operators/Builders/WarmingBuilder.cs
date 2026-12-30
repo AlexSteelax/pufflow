@@ -8,11 +8,15 @@ using Steelax.TypeForge;
 namespace Steelax.Pufflow.Operators.Builders;
 
 /// <summary>
-/// 
+///     Fluent chain of the warming operator started by <c>Warming(options)</c> on a <see cref="Fuse{T}"/>
+///     of <see cref="IAsyncConsumator{T}"/> carrying <see cref="Carrier{T}"/> envelopes: warms the stream in
+///     key segments (via background jobs) before forwarding values downstream. Finished by the generated
+///     <c>For(...)</c> → <c>Of(...)</c> → <c>Use(...)</c> chain, which emits
+///     <see cref="WarmOutput{TKey,TValue,TGroup,TWarm}"/> envelopes.
 /// </summary>
-/// <param name="left"></param>
-/// <param name="options"></param>
-/// <typeparam name="TValue"></typeparam>
+/// <param name="left">The upstream consumator fuse to append the warming stage to.</param>
+/// <param name="options">Numeric and timing configuration for the warming machinery.</param>
+/// <typeparam name="TValue">The type of input values.</typeparam>
 [TypeForgeBuilder]
 public readonly ref partial struct WarmingBuilder<TValue>(Fuse<IAsyncConsumator<Carrier<TValue>>> left, WarmOptions options)
 {

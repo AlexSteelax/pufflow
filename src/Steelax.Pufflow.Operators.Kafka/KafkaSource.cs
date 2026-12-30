@@ -16,10 +16,8 @@ namespace Steelax.Pufflow.Operators.Kafka;
 /// </summary>
 public sealed record KafkaSourceOptions
 {
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="lifeCycleIntervalMs"></param>
+    /// <summary>Initializes options with the specified lifecycle interval in milliseconds.</summary>
+    /// <param name="lifeCycleIntervalMs">The lifecycle interval in milliseconds.</param>
     public KafkaSourceOptions(int lifeCycleIntervalMs) : this(TimeSpan.FromMilliseconds(lifeCycleIntervalMs))
     {
     }
@@ -84,9 +82,9 @@ public sealed record KafkaSourceOptions
     }
     
     /// <summary>
-    /// 
+    ///     The interval at which confirmed progress is handed to the consumer (offsets stored).
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException"></exception>
+    /// <exception cref="ArgumentOutOfRangeException">The interval must be positive.</exception>
     [PublicAPI]
     public required TimeSpan ProgressInterval
     {
@@ -99,7 +97,7 @@ public sealed record KafkaSourceOptions
     }
     
     /// <summary>
-    /// 
+    ///     The quiet period after which an idle watermark is emitted to keep progress moving.
     /// </summary>
     [PublicAPI]
     public required TimeSpan IdleDueTime
@@ -160,7 +158,7 @@ internal sealed partial class KafkaSource<TKey, TValue> : IAsyncDisposable
     private const int IdleDueTimeSlot = 5;
     
     private KafkaSource(
-        // переданные в конструктор disposable объекты - это ответственность внешнего кода в общем случае
+        // Disposables passed into the constructor are owned by the caller in general.
         IConsumer<TKey, TValue> consumer,
         KafkaSourceOptions options,
         WatermarkTracker tracker,
@@ -204,7 +202,7 @@ internal sealed partial class KafkaSource<TKey, TValue> : IAsyncDisposable
             var newDecision = Flush();
             var next = false;
             
-            // восстановление нормальной работ
+            // Resuming normal operation after a block.
             if (newDecision is SwitchDecision.Emergency or SwitchDecision.Default && _mode == SwitchDecision.Blocked)
                 _consumer.Resume(_consumer.Assignment);
             
@@ -212,14 +210,13 @@ internal sealed partial class KafkaSource<TKey, TValue> : IAsyncDisposable
             
             ConsumeResult<TKey,TValue>? result;
 
-            // не останавливаемся
+            // The loop never stops polling.
             try
             {
                 result = _consumer.Consume(millisecondsTimeout: 0);
             }
-            // исключение не выбрасываем
-            // т.к. выбрасывание исключения запускает каскадную остановку пайплайна
-            // вместо этого передаем ошибку следующему блоку, чтобы он мог корректно завершиться
+            // Swallow the exception: throwing would cascade into a pipeline-wide shutdown.
+            // Instead, hand the error to the next stage so it can complete cleanly.
             catch(Exception ex)
             {
                 if (!_errorPolicy.Invoke(ex))
@@ -239,7 +236,7 @@ internal sealed partial class KafkaSource<TKey, TValue> : IAsyncDisposable
                 
                 switch (_mode)
                 {
-                    // Ставим по одному TopicPartition на паузу - не самое оптимальное решение, но не усложняет код
+                    // Pausing one TopicPartition at a time is not optimal, but keeps the code simple.
                     case SwitchDecision.Blocked:
                         _consumer.Seek(result.TopicPartitionOffset);
                         _consumer.Pause([result.TopicPartition]);
@@ -253,13 +250,13 @@ internal sealed partial class KafkaSource<TKey, TValue> : IAsyncDisposable
                         
                         tracker.Add(watermark, tpe, result.Offset);
 
-                        // Если прогресс не изменился, то упрощаем watermark для передачи по пайплайну
+                        // When progress did not advance, drop the watermark to keep the emitted carrier simple.
                         watermark = advanced ? watermark : default;
                         
-                        // инвариант должен соблюдаться по контракту,
-                        // т.к. перед началом цикла происходит безусловный Flush с перепроверкой условия
+                        // The invariant is guaranteed by contract: each loop iteration starts with an
+                        // unconditional Flush that re-checks the condition.
                         if (!_output.TryWrite(new Carrier<ConsumeResult<TKey, TValue>>(result, watermark)))
-                            Debug.Fail("Данные должны были записаться");
+                            Debug.Fail("The write must have succeeded.");
                         
                         if (newWindow)
                             _windowLifetimeTimer.Start(_options.WindowLifetime);
@@ -296,19 +293,18 @@ internal sealed partial class KafkaSource<TKey, TValue> : IAsyncDisposable
                     }
                 }
                 
-                // т.к. окна были извлечены, то перевзводим таймер, т.к. он мог остановится из-за переполнения слотов
+                // Windows were drained, so restart the timer: it may have stopped when its slots overflowed.
                 _windowLifetimeTimer.Start(_options.WindowLifetime);
             }
 
-            // нет необходимости слать периодические idle маркеры.
-            // idle маркер нужен только после долгого периода тишины,
-            // чтобы продвинуть прогресс и исключить зависание в неопределенной ситуатции следующих блоков.
+            // No need for periodic idle markers; an idle marker is emitted only after a long quiet period,
+            // to advance progress and keep downstream blocks from hanging in an undefined state.
             if (TryUnsetBit(ref _ready, IdleDueTimeSlot) && _idle == IdleState.Waiting)
             {
-                // гарантированно следующая watermark
+                // A watermark that is guaranteed to be the next one.
                 var watermark = _watermarkProvider.GetWatermark(true);
         
-                // Spooler содержит механизм схлопывания, запись только watermark должна быть всегда успешной
+                // The spooler coalesces watermark-only writes, so this write must always succeed.
                 if (!_output.TryWrite(new Carrier<ConsumeResult<TKey, TValue>>(watermark)))
                     Debug.Fail("");
                     
@@ -324,15 +320,13 @@ internal sealed partial class KafkaSource<TKey, TValue> : IAsyncDisposable
             await _signal.WaitToReadyAsync();
         }
         
-        // выход из цикла возможен только по токену отмены или политике обработки ошибок;
-        // в случае срабатвания политики exception уже будет проставлен и операция вернет безвредный true;
-        // иначе установит OperationCanceledException, чтоб мягко погасить остальне блоки пайплайна;
-        // consumer - это бесконечный источник данных, выход без ошибки из петли невозможен;
-        // ранее KafkaErrorAction использовался, чтоб можно было выйти из цикла обработки без ошибки,
-        // но в реальности тест источника должны бть только в данной библиотеке,
-        // а конечный пользователь должен будет использовать тестовое SDK и организовывать пайплайн так,
-        // чтобы можно было заменить KafkaSource источником из SDK,
-        // если для тестирования действительно есть потребность в тестировании всего пайплайна
+        // The loop exits only via the cancellation token or the error policy: when the policy fires, the
+        // exception is already set and TryComplete returns a harmless true; otherwise an
+        // OperationCanceledException is set so the remaining pipeline blocks unwind gracefully. A consumer
+        // is an endless data source, so the loop cannot exit without an error. KafkaErrorAction was once
+        // used to leave the loop cleanly, but source tests belong in this library only — end users should
+        // build their pipeline with the test SDK and swap the Kafka source for an SDK source when a
+        // full-pipeline test is actually required.
         if (!_output.TryComplete(new OperationCanceledException(cancellationToken)))
             Debug.Fail("");
     }
@@ -368,13 +362,13 @@ internal sealed partial class KafkaSource<TKey, TValue> : IAsyncDisposable
 
     private enum SwitchDecision
     {
-        // Буфер пуст, поток обработки справляется, работаем в штатном режиме
+        // The output buffer is empty and processing keeps up; operate normally.
         Default = 0,
         
-        // Выходной буфер содержит элементы, необходимо перейти в замедленный режим
+        // The output buffer holds items; switch to a slowed-down mode.
         Emergency,
         
-        // Выходной буфер заполнился, необходимо перейти на паузу
+        // The output buffer is full; pause the consumer.
         Blocked
     }
 
